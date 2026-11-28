@@ -6,3 +6,31 @@ jobs:
     uses: zmkfirmware/zmk/.github/workflows/build-user-config.yml@v0.3
     with:
       fallback_binary: hex
+
+  package-dongle-dfu:
+    name: Package Dongle DFU ZIPs
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download compiled firmware
+        uses: actions/download-artifact@v4
+        with:
+          name: firmware
+          path: firmware-in
+
+      - name: Generate Nordic SDFU .zip packages
+        run: |
+          mkdir -p dfu-out
+          for hex in firmware-in/*.hex; do
+            base="$(basename "${hex}" .hex)"
+            python3 scripts/hex2dfu.py "${hex}" "dfu-out/${base}-dfu.zip"
+          done
+
+      - name: Upload Dongle DFU packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: dongle-dfu
+          path: dfu-out/*-dfu.zip
