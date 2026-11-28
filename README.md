@@ -103,20 +103,20 @@ MIX 有三种固件，按购买时选择的配置使用对应的仓库。 / MIX 
 
 图文教程 / Illustrated guide: [刷机教程 Flashing firmware](https://cubekb.com/wiki/guides/flash-firmware)
 
-### 1. 刷入 Dongle（Nordic nRF52840 USB Dongle，`.hex`）
+### 1. 刷入 Dongle（Nordic PCA10059 / Holyiot-22046-USB 等 Open DFU Dongle，`.hex`）
 
-Nordic 官方 nRF52840 USB Dongle（PCA10059）出厂搭载 Nordic Open DFU Bootloader，使用 `.hex` 格式固件并通过 **nRF Connect for Desktop（Programmer）** 或 `nrfutil` 刷写：
+Nordic 官方 PCA10059 及兼容的 nRF52840 USB Dongle（如 **Holyiot-22046-USB**）出厂搭载 Nordic Open DFU Bootloader，使用 `.hex` 格式固件并通过 **nRF Connect for Desktop（Programmer）** 或 `nrfutil` 刷写（本分支已默认使用内部 RC 32kHz 时钟与内部 LDO 稳压，兼容省略外部晶振/DCDC 电感的精简版 Dongle）：
 
-1. 将 Dongle 插入电脑 USB 口，按下侧面的 **RESET** 按钮，板载红色 LED 开始呼吸闪烁即进入 DFU 刷机模式。
-2. 打开 **nRF Connect for Desktop → Programmer**，选中 Dongle 设备。
-3. 首次刷机或重新配对前，先加载并写入 `settings_reset-nrf52840dongle_nrf52840-zmk.hex`；完成后再按一次 RESET 进入 DFU 模式。
-4. 加载并写入 `mix_dongle-nrf52840dongle_nrf52840-zmk.hex`，刷写完成后 Dongle 自动重启并识别为 USB 键盘/鼠标设备。
+1. 将 Dongle 插入电脑 USB 口，按下外壳/板载 **RESET** 按钮，指示灯变为**红色呼吸闪烁**即进入 Open DFU 刷机模式。
+2. 打开 **nRF Connect for Desktop → Programmer**，选中 `Open DFU Bootloader` 设备。
+3. 首次刷机或重新配对前，先拖入并写入 `settings_reset-nrf52840dongle_nrf52840-zmk.hex`（如弹窗询问 SoftDevice，保持空白/不选 SoftDevice 直接写入即可）；完成后再按一次 RESET 进入 DFU 模式。
+4. 拖入并写入 `mix_dongle-nrf52840dongle_nrf52840-zmk.hex`，刷写完成后 Dongle 自动重启并识别为 USB 键盘/鼠标设备。
 
-The official Nordic nRF52840 USB Dongle (PCA10059) ships with Nordic's Open DFU Bootloader and uses `.hex` firmware via **nRF Connect for Desktop (Programmer)** or `nrfutil`:
+The official Nordic PCA10059 and compatible nRF52840 USB dongles (such as **Holyiot-22046-USB**) ship with Nordic's Open DFU Bootloader and use `.hex` firmware via **nRF Connect for Desktop (Programmer)** or `nrfutil` (this branch uses the internal 32 kHz RC clock and internal LDO regulators so compact third-party dongles without external LF crystal / DCDC inductors also work out of the box):
 
-1. Plug the dongle into USB and press its sideways **RESET** button until the red LED pulses (DFU mode).
-2. Open **nRF Connect for Desktop → Programmer** and select the dongle.
-3. For a first flash or re-pairing, write `settings_reset-nrf52840dongle_nrf52840-zmk.hex`, then press RESET again to re-enter DFU mode.
+1. Plug the dongle into USB and press its **RESET** button until the LED breathes red (Open DFU mode).
+2. Open **nRF Connect for Desktop → Programmer** and select `Open DFU Bootloader`.
+3. For a first flash or re-pairing, write `settings_reset-nrf52840dongle_nrf52840-zmk.hex` (if prompted for a SoftDevice, leave it unselected / none — ZMK uses Zephyr's own BLE controller), then press RESET again to re-enter DFU mode.
 4. Write `mix_dongle-nrf52840dongle_nrf52840-zmk.hex`; the dongle reboots automatically as a USB HID keyboard/mouse.
 
 ### 2. 刷入左右手（`nice_nano_v2`，`.uf2`）
