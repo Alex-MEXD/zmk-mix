@@ -8,5 +8,6 @@ features:
   - keys
   - studio
 siblings:
+  - mix_dongle
   - mix_left
   - mix_right

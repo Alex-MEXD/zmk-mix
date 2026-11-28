@@ -1,15 +1,19 @@
 /*
- * Cirque trackpad input listener configuration for Mix keyboard.
- * Included by mix_right.overlay (central half with Cirque trackpad).
+ * Cirque trackpad input listener configuration for Mix keyboard (dongle central).
+ * Receives split input events forwarded from mix_right (peripheral) via glidepoint_split.
  */
 
 #include <input/processors.dtsi>
 #include <dt-bindings/zmk/input_transform.h>
 
+&glidepoint_split {
+    status = "okay";
+};
+
 / {
     glidepoint_listener: glidepoint_listener {
         compatible = "zmk,input-listener";
-        device = <&glidepoint>;
+        device = <&glidepoint_split>;
         status = "okay";
         input-processors =
             <&zip_xy_transform (INPUT_TRANSFORM_Y_INVERT)>,
