@@ -64,7 +64,7 @@
 
         // ADC sensitivity: "1x", "2x", "3x", "4x" (driver default "1x"; 1x = most sensitive, 4x = least)
         sensitivity = MIX_CIRQUE_SENSITIVITY;
-        sleep;          // enabled on dongle branch for maximum right-half battery life
+        // sleep;       // disabled for immediate touch response
         // no-taps;     // disable tap-to-click (taps enabled by default)
     };
 };
