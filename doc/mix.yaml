@@ -48,19 +48,19 @@ layers:
   - ','
   - .
   - /
-  - ''''
+  - PRINTSCREEN
   - LCTRL
   - LEFT GUI
   - LEFT ALT
   - {t: SPACE, h: layer 1}
   - SPACE
-  - RIGHT ALT
+  - RCTRL
   - {t: layer 1, h: toggle}
   - {t: SPACE, h: layer 1}
   - RSHFT
   - MUTE
   - MUTE
-  - PRINTSCREEN
+  - {t: layer 1, h: toggle}
   layer 1:
   - F12
   - F1
@@ -74,7 +74,7 @@ layers:
   - F9
   - F10
   - F11
-  - {t: ▽, type: trans}
+  - BRI INC
   - ESC
   - UP ARROW
   - '-'
@@ -86,32 +86,32 @@ layers:
   - '9'
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
+  - BRI DEC
   - LEFT ARROW
   - DOWN ARROW
   - RIGHT ARROW
   - BACKSPACE
-  - '['
-  - ']'
+  - '{'
+  - '}'
   - '4'
   - '5'
   - '6'
   - RET
   - {t: ▽, type: trans}
   - RET
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
+  - VOL DN
+  - VOL UP
+  - PLAY PAUSE
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
   - Alt+TAB
   - '1'
   - '2'
   - '3'
+  - SPACE
   - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
+  - LSHFT
+  - DEL
   - {t: ▽, type: trans}
   - {type: held}
   - {t: ▽, type: trans}
