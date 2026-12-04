@@ -1,0 +1,23 @@
+/*
+ * Board overlay for Nordic nRF52840 USB Dongle (PCA10059) under ZMK v0.3.
+ * Disables the default CDC ACM console and unused UART0 so ZMK USB HID and
+ * ZMK Studio RPC USB UART have clean, non-conflicting USB descriptors.
+ */
+
+/ {
+    chosen {
+        /delete-property/ zephyr,console;
+        /delete-property/ zephyr,shell-uart;
+        /delete-property/ zephyr,uart-mcumgr;
+        /delete-property/ zephyr,bt-mon-uart;
+        /delete-property/ zephyr,bt-c2h-uart;
+    };
+};
+
+&cdc_acm_uart {
+    status = "disabled";
+};
+
+&uart0 {
+    status = "disabled";
+};
