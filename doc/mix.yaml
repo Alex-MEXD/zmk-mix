@@ -35,7 +35,7 @@ layers:
   - J
   - K
   - L
-  - ;
+  - {t: ;, h: layer 1}
   - RET
   - LSHFT
   - Z
@@ -96,7 +96,7 @@ layers:
   - '4'
   - '5'
   - '6'
-  - RET
+  - {t: RET, type: held}
   - {t: ▽, type: trans}
   - RET
   - VOL DN
@@ -113,11 +113,11 @@ layers:
   - LSHFT
   - DEL
   - {t: ▽, type: trans}
-  - {type: held}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
+  - LEFT ARROW
+  - RIGHT ARROW
   - '0'
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
