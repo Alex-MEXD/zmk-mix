@@ -1,0 +1,7 @@
+description: MIX repeating mouse left button
+compatible: "mix,behavior-mouse-repeat"
+include: one_param.yaml
+properties:
+  period-ms:
+    type: int
+    required: true
