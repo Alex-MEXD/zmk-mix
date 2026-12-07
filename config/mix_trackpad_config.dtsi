@@ -14,9 +14,9 @@
 #define MIX_CIRQUE_SENSITIVITY "1x"
 
 /* Mouse pointer speed: 5/2 (@1x default), 5/2 (@2x fast), 3/1 (very fast) */
-#define MIX_MOUSE_SPEED_NUM 4
-#define MIX_MOUSE_SPEED_DEN 2
+#define MIX_MOUSE_SPEED_NUM 9
+#define MIX_MOUSE_SPEED_DEN 4
 
 /* Scroll speed: 1/6 (default @1x), 1/30 (@2x slow), 1/20 (@2x medium) */
 #define MIX_SCROLL_SPEED_NUM 1
-#define MIX_SCROLL_SPEED_DEN 6
+#define MIX_SCROLL_SPEED_DEN 10
