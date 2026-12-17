@@ -61,7 +61,7 @@
 &kp F12  &kp F1          &kp F2          &kp F3           &kp F4         &kp F5            &kp F6             &kp F7        &kp F8        &kp F9        &kp F10  &kp F11
 &kp C_BRI_INC  &kp ESC         &kp UP_ARROW    &kp MINUS        &kp EQUAL      &trans            &kp ESC             &kp NUMBER_7  &kp NUMBER_8  &kp NUMBER_9  &trans   &trans
 &kp C_BRI_DEC  &kp LEFT_ARROW  &kp DOWN_ARROW  &kp RIGHT_ARROW  &kp BACKSPACE  &trans            &kp BACKSPACE  &kp NUMBER_4  &kp NUMBER_5  &kp NUMBER_6  &kp RET  &trans
-&kp RET  &kp C_VOL_DN    &kp C_VOL_UP    &kp C_PLAY_PAUSE &trans         &trans            &kp LA(TAB)        &kp NUMBER_1  &kp NUMBER_2  &kp NUMBER_3  &kp SPACE  &trans
+&kp RET  &kp C_VOL_DN    &kp C_VOL_UP    &kp C_PLAY_PAUSE &trans         &batcheck            &kp LA(TAB)        &kp NUMBER_1  &kp NUMBER_2  &kp NUMBER_3  &kp SPACE  &trans
 &sk LSHFT &kp DEL        &trans          &trans           &trans         &trans            &kp LEFT_ARROW     &kp RIGHT_ARROW &kp NUMBER_0  &trans        &trans   &trans
             >;
 

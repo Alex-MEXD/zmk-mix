@@ -65,3 +65,13 @@
         };
     };
 };
+
+/* Keep Studio first in the CDC list. The snippet reopens the same node. */
+&zephyr_udc0 {
+    snippet_studio_rpc_usb_uart {
+        compatible = "zephyr,cdc-acm-uart";
+    };
+    mix_battery_uart: mix_battery_uart {
+        compatible = "zephyr,cdc-acm-uart";
+    };
+};
