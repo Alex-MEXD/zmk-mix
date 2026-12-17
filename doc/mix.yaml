@@ -7,8 +7,8 @@ layers:
   - '3'
   - '4'
   - '5'
-  - '6'
-  - '7'
+  - {t: '6', h: layer 1}
+  - '&mkp RCLK'
   - '8'
   - '9'
   - '0'
@@ -53,9 +53,9 @@ layers:
   - LEFT GUI
   - LEFT ALT
   - {t: SPACE, h: layer 1}
-  - SPACE
+  - RSHFT
   - RCTRL
-  - {t: layer 1, h: toggle}
+  - RCTRL
   - {t: SPACE, h: layer 1}
   - RSHFT
   - MUTE
@@ -68,7 +68,7 @@ layers:
   - F3
   - F4
   - F5
-  - F6
+  - {t: F6, type: held}
   - F7
   - F8
   - F9
@@ -96,7 +96,7 @@ layers:
   - '4'
   - '5'
   - '6'
-  - {t: RET, type: held}
+  - RET
   - {t: ▽, type: trans}
   - RET
   - VOL DN
@@ -110,7 +110,7 @@ layers:
   - '3'
   - SPACE
   - {t: ▽, type: trans}
-  - LSHFT
+  - {t: LSHFT, h: sticky}
   - DEL
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
