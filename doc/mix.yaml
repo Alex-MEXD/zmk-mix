@@ -103,7 +103,7 @@ layers:
   - VOL UP
   - PLAY PAUSE
   - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
+  - '&batcheck'
   - Alt+TAB
   - '1'
   - '2'
