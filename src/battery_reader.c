@@ -12,56 +12,94 @@
 static const struct device *const port = DEVICE_DT_GET(DT_NODELABEL(mix_battery_uart));
 static const struct bt_uuid *const sample_uuid = MIX_SAMPLE;
 
-/* Exactly one outstanding request, owned by the dedicated reader thread.
- * The Bluetooth callbacks finish it before the storage can be reused. */
-static K_SEM_DEFINE(done, 0, 1);
-static struct bt_gatt_read_params read_req;
-static struct bt_gatt_discover_params discovery;
-static uint8_t value[4], size;
-static char legacy_side;
+#include <zmk/events/battery_state_changed.h>
+#include <zmk/events/position_state_changed.h>
+
+/* v0.3 only links the event implementation when the central has a battery. */
+#if !IS_ENABLED(CONFIG_ZMK_BATTERY_REPORTING)
+ZMK_EVENT_IMPL(zmk_peripheral_battery_state_changed);
+#endif
+extern int peripheral_slot_index_for_conn(struct bt_conn *conn);
+static atomic_t levels[2], sides[2];
+
+static int observe(const zmk_event_t *event) {
+    const struct zmk_peripheral_battery_state_changed *bat =
+        as_zmk_peripheral_battery_state_changed(event);
+    if (bat && bat->source < 2 && bat->state_of_charge <= 100) {
+        atomic_set(&levels[bat->source], bat->state_of_charge + 1);
+    }
+    const struct zmk_position_state_changed *key = as_zmk_position_state_changed(event);
+    if (key && key->source < 2 && key->position < 60 && key->state) {
+        atomic_set(&sides[key->source], key->position % 12 < 6 ? 'L' : 'R');
+    }
+    return ZMK_EV_EVENT_BUBBLE;
+}
+
+ZMK_LISTENER(mix_observer, observe);
+ZMK_SUBSCRIPTION(mix_observer, zmk_peripheral_battery_state_changed);
+ZMK_SUBSCRIPTION(mix_observer, zmk_position_state_changed);
+
+/* Discover handles instead of running an ATT Read By Type for an optional
+ * service. Keep per-connection request storage alive until completion. */
+struct query {
+    struct bt_gatt_discover_params discover;
+    struct bt_gatt_read_params read;
+    uint16_t bas, sample;
+    char side;
+    int pct, mv;
+    atomic_t busy;
+    struct k_sem done;
+};
+static struct query queries[CONFIG_BT_MAX_CONN];
+
+static void finish(struct query *q) {
+    k_sem_give(&q->done);
+    atomic_clear(&q->busy);
+}
 
 static uint8_t receive(struct bt_conn *conn, uint8_t err, struct bt_gatt_read_params *params,
                        const void *data, uint16_t len) {
-    if (!err && data && len <= sizeof(value)) {
-        memcpy(value, data, len);
-        size = len;
+    struct query *q = CONTAINER_OF(params, struct query, read);
+    const uint8_t *v = data;
+    if (!err && v && q->sample && len == 4 && (v[0] == 'L' || v[0] == 'R')) {
+        q->side = v[0];
+        if (v[1] <= 100 && sys_get_le16(v + 2)) {
+            q->pct = v[1];
+            q->mv = sys_get_le16(v + 2);
+        }
+    } else if (!err && v && !q->sample && len == 1 && v[0] <= 100) {
+        q->pct = v[0];
     }
-    k_sem_give(&done);
+    finish(q);
     return BT_GATT_ITER_STOP;
 }
 
-static int read_uuid(struct bt_conn *conn, const struct bt_uuid *uuid) {
-    read_req = (struct bt_gatt_read_params){
-        .func = receive,
-        .handle_count = 0,
-        .by_uuid = {.start_handle = 1, .end_handle = 0xffff, .uuid = uuid},
-    };
-    size = 0;
-    if (bt_gatt_read(conn, &read_req)) {
-        return -1;
-    }
-    k_sem_take(&done, K_FOREVER);
-    return size;
-}
-
-/* Old MIX firmware exposes the Cirque split input characteristic only on
- * the right. Never assume that BLE connection order determines handedness. */
 static uint8_t identify(struct bt_conn *conn, const struct bt_gatt_attr *attr,
                         struct bt_gatt_discover_params *params) {
-    if (!attr) {
-        k_sem_give(&done);
-        return BT_GATT_ITER_STOP;
+    struct query *q = CONTAINER_OF(params, struct query, discover);
+    if (attr) {
+        const struct bt_gatt_chrc *ch = attr->user_data;
+        if (!bt_uuid_cmp(ch->uuid, BT_UUID_DECLARE_128(ZMK_SPLIT_BT_INPUT_EVENT_UUID))) {
+            q->side = 'R';
+        } else if (!bt_uuid_cmp(ch->uuid, sample_uuid)) {
+            q->sample = ch->value_handle;
+        } else if (!bt_uuid_cmp(ch->uuid, BT_UUID_BAS_BATTERY_LEVEL)) {
+            q->bas = ch->value_handle;
+        } else if (!q->side && !bt_uuid_cmp(ch->uuid,
+                   BT_UUID_DECLARE_128(ZMK_SPLIT_BT_CHAR_POSITION_STATE_UUID))) {
+            q->side = 'L';
+        }
+        return BT_GATT_ITER_CONTINUE;
     }
-    const struct bt_gatt_chrc *ch = attr->user_data;
-    if (!bt_uuid_cmp(ch->uuid, BT_UUID_DECLARE_128(ZMK_SPLIT_BT_INPUT_EVENT_UUID))) {
-        legacy_side = 'R';
-    } else if (legacy_side == '?' &&
-               !bt_uuid_cmp(ch->uuid, BT_UUID_DECLARE_128(ZMK_SPLIT_BT_CHAR_POSITION_STATE_UUID))) {
-        legacy_side = 'L';
+    uint16_t handle = q->sample ? q->sample : q->bas;
+    q->read = (struct bt_gatt_read_params){
+        .handle_count = 1, .single.handle = handle, .func = receive,
+    };
+    if (!handle || bt_gatt_read(conn, &q->read)) {
+        finish(q);
     }
-    return BT_GATT_ITER_CONTINUE;
+    return BT_GATT_ITER_STOP;
 }
-
 static bool connected(struct bt_conn *conn) {
     struct bt_conn_info info;
     return !bt_conn_get_info(conn, &info) && info.role == BT_CONN_ROLE_CENTRAL &&
@@ -86,44 +124,57 @@ static void send_text(const char *s) {
     }
 }
 
-static void report(const char *token) {
-    struct peers peers = {0};
-    char line[80];
-    int pos = snprintk(line, sizeof(line), "MIXBAT1 %s", token);
-    bt_conn_foreach(BT_CONN_TYPE_LE, collect, &peers);
-    for (int i = 0; i < peers.count; i++) {
-        struct bt_conn *conn = peers.list[i];
-        int pct = -1, mv = -1;
-        char side = '?';
-        if (bt_conn_get_security(conn) >= BT_SECURITY_L2) {
-            if (read_uuid(conn, sample_uuid) == 4 && (value[0] == 'L' || value[0] == 'R')) {
-                side = value[0];
-                if (value[1] <= 100 && sys_get_le16(value + 2)) {
-                    pct = value[1];
-                    mv = sys_get_le16(value + 2);
-                }
-            } else if (read_uuid(conn, BT_UUID_BAS_BATTERY_LEVEL) == 1 && value[0] <= 100) {
-                pct = value[0];
-                legacy_side = '?';
-                discovery = (struct bt_gatt_discover_params){
-                    .start_handle = 1, .end_handle = 0xffff,
-                    .type = BT_GATT_DISCOVER_CHARACTERISTIC, .func = identify,
-                };
-                if (!bt_gatt_discover(conn, &discovery)) {
-                    k_sem_take(&done, K_FOREVER);
-                    side = legacy_side;
+K_MSGQ_DEFINE(requests, 9, 1, 1);
+K_MSGQ_DEFINE(replies, 80, 1, 1);
+
+static void worker(void *a, void *b, void *c) {
+    char token[9];
+    while (true) {
+        k_msgq_get(&requests, token, K_FOREVER);
+        struct peers peers = {0};
+        char line[80] = {0};
+        int pos = snprintk(line, sizeof(line), "MIXBAT1 %s", token);
+        bt_conn_foreach(BT_CONN_TYPE_LE, collect, &peers);
+        for (int i = 0; i < peers.count; i++) {
+            struct bt_conn *conn = peers.list[i];
+            int slot = peripheral_slot_index_for_conn(conn);
+            int pct = -1, mv = -1;
+            char side = 0;
+            struct query *q = &queries[bt_conn_index(conn)];
+            if (slot >= 0 && slot < 2 && bt_conn_get_security(conn) >= BT_SECURITY_L2) {
+                side = atomic_get(&sides[slot]);
+                pct = atomic_get(&levels[slot]) - 1;
+                if (atomic_cas(&q->busy, 0, 1)) {
+                    k_sem_init(&q->done, 0, 1);
+                    q->bas = q->sample = 0;
+                    q->side = side;
+                    q->pct = q->mv = -1;
+                    q->discover = (struct bt_gatt_discover_params){
+                        .start_handle = 1, .end_handle = 0xffff,
+                        .type = BT_GATT_DISCOVER_CHARACTERISTIC, .func = identify,
+                    };
+                    if (bt_gatt_discover(conn, &q->discover)) {
+                        atomic_clear(&q->busy);
+                    } else if (!k_sem_take(&q->done, K_SECONDS(3))) {
+                        side = q->side;
+                        if (q->pct >= 0) {
+                            pct = q->pct;
+                            mv = q->mv;
+                        }
+                    }
                 }
             }
+            if (connected(conn)) {
+                pos += snprintk(line + pos, sizeof(line) - pos, " %c,%d,%d",
+                                side ? side : '?', pct, mv);
+            }
+            bt_conn_unref(conn);
         }
-        if (connected(conn)) {
-            pos += snprintk(line + pos, sizeof(line) - pos, " %c,%d,%d", side, pct, mv);
-        }
-        bt_conn_unref(conn);
+        k_msgq_put(&replies, line, K_NO_WAIT);
     }
-    send_text(line);
-    send_text("\n");
 }
 
+K_THREAD_DEFINE(mix_query_thread, 4096, worker, NULL, NULL, NULL, 8, 0, 0);
 /* Announce the port before the client writes anything. Only accept an
  * eight-digit request token. No settings or keyboard commands are supported. */
 static void reader(void *a, void *b, void *c) {
@@ -143,14 +194,36 @@ static void reader(void *a, void *b, void *c) {
         }
         if (k_uptime_get() >= next) {
             send_text("MIXBAT1 READY\n");
+            /* Passive fallback, independent of any active GATT request. */
+            struct peers active = {0};
+            bt_conn_foreach(BT_CONN_TYPE_LE, collect, &active);
+            char status[64];
+            int n = snprintk(status, sizeof(status), "MIXSTAT");
+            for (int i = 0; i < active.count; i++) {
+                int slot = peripheral_slot_index_for_conn(active.list[i]);
+                if (slot >= 0 && slot < 2 && bt_conn_get_security(active.list[i]) >= BT_SECURITY_L2) {
+                    int hand = atomic_get(&sides[slot]);
+                    int pct = atomic_get(&levels[slot]) - 1;
+                    n += snprintk(status + n, sizeof(status) - n, " %d,%c,%d", slot,
+                                  hand ? hand : '?', pct);
+                }
+                bt_conn_unref(active.list[i]);
+            }
+            send_text(status);
+            send_text("\n");
             next = k_uptime_get() + 750;
+        }
+        char line[80];
+        if (!k_msgq_get(&replies, line, K_NO_WAIT)) {
+            send_text(line);
+            send_text("\n");
         }
         uint8_t ch;
         for (int i = 0; i < 32 && !uart_poll_in(port, &ch); i++) {
             if (ch == '\n' && used == 8) {
-                report(token);
+                k_msgq_put(&requests, token, K_NO_WAIT);
                 used = 0;
-                k_sleep(K_SECONDS(1));
+
                 break;
             }
             if (ch >= '0' && ch <= '9' && used < 8) {
@@ -162,5 +235,5 @@ static void reader(void *a, void *b, void *c) {
     }
 }
 
-K_THREAD_DEFINE(mix_battery_thread, 2048, reader, NULL, NULL, NULL, K_LOWEST_APPLICATION_THREAD_PRIO,
+K_THREAD_DEFINE(mix_battery_thread, 2048, reader, NULL, NULL, NULL, 9,
                 0, 0);
