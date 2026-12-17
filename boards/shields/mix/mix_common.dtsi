@@ -42,3 +42,14 @@ RC(4,0) RC(4,1) RC(4,2) RC(4,3) RC(4,4) RC(4,5)  RC(4,6) RC(4,7) RC(4,8) RC(4,9)
         };
     };
 };
+
+/ {
+    behaviors {
+        /* Keep device name within the split BLE limit of eight characters. */
+        batcheck: batcheck {
+            compatible = "mix,behavior-battery-check";
+            #binding-cells = <0>;
+            display-name = "Battery Check";
+        };
+    };
+};
