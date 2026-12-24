@@ -1,0 +1,3 @@
+description: Internal fixed left-click tap action for Mouse Layer Repeat
+compatible: "mix,behavior-mlr-left"
+include: zero_param.yaml

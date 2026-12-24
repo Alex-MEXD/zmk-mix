@@ -107,4 +107,30 @@ static const struct behavior_driver_api api = {
 
 BEHAVIOR_DT_INST_DEFINE(0, repeat_init, NULL, NULL, NULL, POST_KERNEL,
                         CONFIG_KERNEL_INIT_PRIORITY_DEFAULT, &api);
+
+/* ZMK v0.3 hold-tap derives the Studio fields from the two child behaviors.
+ * Give the tap child no parameters. The core still passes a second cell
+ * (zero or a legacy LCLK); never use it to choose a mouse button. */
+#define MLR_LEFT DT_NODELABEL(mlr_left)
+static int fixed_left_press(struct zmk_behavior_binding *binding,
+                            struct zmk_behavior_binding_event event) {
+    struct zmk_behavior_binding left = *binding;
+    left.param1 = LCLK;
+    return repeat_press(&left, event);
+}
+
+static const struct behavior_driver_api fixed_left_api = {
+    .binding_pressed = fixed_left_press,
+    .binding_released = repeat_release,
+#if IS_ENABLED(CONFIG_ZMK_BEHAVIOR_METADATA)
+    .get_parameter_metadata = zmk_behavior_get_empty_param_metadata,
+#endif
+};
+
+/* Reuse the original repeat worker and expose this helper to hold-tap only.
+ * No Studio local ID: keep the existing standalone Mouse Repeat unchanged. */
+DEVICE_DT_DEFINE(MLR_LEFT, NULL, NULL, NULL, NULL, POST_KERNEL,
+                 CONFIG_KERNEL_INIT_PRIORITY_DEFAULT, &fixed_left_api);
+static const STRUCT_SECTION_ITERABLE(zmk_behavior_ref, mix_mlr_left_ref) =
+    ZMK_BEHAVIOR_REF_INITIALIZER(MLR_LEFT, DEVICE_DT_GET(MLR_LEFT));
 #endif

@@ -54,6 +54,10 @@
             display-name = "Mouse Repeat";
             period-ms = <50>;
         };
+        mlr_left: mlr_left {
+            compatible = "mix,behavior-mlr-left";
+            #binding-cells = <0>;
+        };
         mlr: mouse_layer_repeat {
             compatible = "zmk,behavior-hold-tap";
             #binding-cells = <2>;
@@ -61,7 +65,7 @@
             flavor = "hold-preferred";
             tapping-term-ms = <200>;
             quick-tap-ms = <250>;
-            bindings = <&mo>, <&mouse_repeat>;
+            bindings = <&mo>, <&mlr_left>;
         };
     };
 };
