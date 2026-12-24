@@ -11,7 +11,7 @@
 extern int pinnacle_set_sleep(const struct device *dev, bool enabled);
 
 #define PAD DEVICE_DT_GET(DT_NODELABEL(glidepoint))
-#define IDLE_MS 30000U
+#define IDLE_MS 300000U
 static atomic_t last_input;
 static bool sleeping;
 static void update(struct k_work *work);

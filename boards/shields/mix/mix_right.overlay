@@ -64,7 +64,7 @@
 
         // ADC sensitivity: "1x", "2x", "3x", "4x" (driver default "1x"; 1x = most sensitive, 4x = least)
         sensitivity = MIX_CIRQUE_SENSITIVITY;
-        // Start awake. trackpad_idle.c enables sleep after 30 s without pad input.
+        // Start awake. trackpad_idle.c enables sleep after 5 minutes without pad input.
         // no-taps;     // disable tap-to-click (taps enabled by default)
     };
 };
